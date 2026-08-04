@@ -4,4 +4,5 @@ __pycache__/
 chroma_research/
 *.egg-info/
 .ipynb_checkpoints/
+test_pdfs/
 
