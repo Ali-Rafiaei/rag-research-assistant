@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+chroma_research/
+*.egg-info/
+.ipynb_checkpoints/
+
