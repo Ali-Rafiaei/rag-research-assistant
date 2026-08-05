@@ -1,12 +1,16 @@
 import os
 
+from dotenv import load_dotenv
+from google import genai
 from langchain_chroma import Chroma
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-EMBED_MODEL = "all-MinLM-L6-v2"
+load_dotenv()
+EMBED_MODEL = "all-MiniLM-L6-v2"
 embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
+client = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
 
 
 def drop_references(pages: list) -> list:
@@ -51,15 +55,43 @@ def build_vectorstore(chunks: list) -> Chroma:
     return vectorstore
 
 
-if __name__ == "__main__":
-    chunks = load_papers(["./test_pdfs/zs6d.pdf"])
-    vectorstore = build_vectorstore(chunks)
-
-    results = vectorstore.similarity_search(
-        "What is the main contribution of this paper?", k=5
+def answer_with_citations(
+    question: str,
+    vectorstore: Chroma,
+) -> str:
+    retriever = vectorstore.as_retriever(
+        search_type="mmr",
+        search_kwargs={"k": 5, "fetch_k": 20, "lambda_mult": 0.5},
     )
-    for r in results:
-        print("-----------")
-        print("Source:", r.metadata["source_name"], ":")
-        print(r.metadata["page"], "-", r.page_content)
-        print("-----------")
+    retrived_docs = retriever.invoke(question)
+    anchor_docs = vectorstore.similarity_search(question, k=10, filter={"page": 0})
+    docs = anchor_docs + retrived_docs
+
+    context_parts = []
+    for doc in docs:
+        source = doc.metadata.get("source_name", "Unknown")
+        page = doc.metadata.get("page", "?")
+        context_parts.append(f"[{source}, p.{page}]:\n{doc.page_content}")
+    context = "\n\n".join(context_parts)
+
+    prompt = (
+        "You are a research assistant. Answer the question using only the provided context. "
+        "After each claim, cite the source in brackets using the format [filename, p.X].\n\n"
+        f"Context:\n{context}\n\n"
+        f"Question: {question}\n\nAnswer:"
+    )
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+    )
+
+    return response.text
+
+
+if __name__ == "__main__":
+    chunks = load_papers(["./test_pdfs/zs6d.pdf", "./test_pdfs/foundpose.pdf"])
+    vectorstore = build_vectorstore(chunks)
+    print(
+        answer_with_citations("How do these two papers' methods differ?", vectorstore)
+    )
