@@ -71,7 +71,7 @@ def answer_with_citations(
     for doc in docs:
         source = doc.metadata.get("source_name", "Unknown")
         page = doc.metadata.get("page", "?")
-        context_parts.append(f"[{source}, p.{page}]:\n{doc.page_content}")
+        context_parts.append(f"[{source}, p.{page + 1}]:\n{doc.page_content}")
     context = "\n\n".join(context_parts)
 
     prompt = (
