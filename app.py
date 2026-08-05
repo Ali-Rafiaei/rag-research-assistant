@@ -1,0 +1,86 @@
+import os
+
+import gradio as gr
+
+from rag import answer_with_citations, build_vectorstore, load_papers
+
+
+def upload_papers(files, progress=gr.Progress()):
+    if not files:
+        return (
+            None,
+            "Please select at least one PDF first.",
+            gr.update(interactive=False),
+            gr.update(interactive=False),
+        )
+
+    progress(0, desc="Loading and chunking papers...")
+    paths = [f.name for f in files]
+    chunks = load_papers(paths)
+
+    progress(0.5, desc="Embedding and building vector store...")
+    vectorstore = build_vectorstore(chunks)
+
+    names = [os.path.basename(p) for p in paths]
+    return (
+        vectorstore,
+        f"Loaded {len(chunks)} chunks from {', '.join(names)}",
+        gr.update(interactive=True),
+        gr.update(interactive=True),
+    )
+
+
+def ask_question(question, vectorstore):
+    if vectorstore is None:
+        return "Please upload papers first."
+    return answer_with_citations(question, vectorstore)
+
+
+with gr.Blocks(title="Research Paper Assistant") as demo:
+    gr.Markdown("# Research Paper Assistant")
+    gr.Markdown(
+        "Upload one or more research papers (PDFs), then ask questions across all of them."
+    )
+
+    vectorstore_state = gr.State(None)
+
+    with gr.Group():
+        files = gr.File(
+            label="Upload Papers", file_types=[".pdf"], file_count="multiple"
+        )
+        with gr.Row():
+            # empty spacer, absorbs the row's leftover width, pushing the button right
+            gr.Markdown("")
+            upload_btn = gr.Button(
+                "Load Papers", variant="primary", scale=0, interactive=False
+            )
+
+    status = gr.Textbox(label="Status", interactive=False)
+
+    question = gr.Textbox(
+        label="Ask a Question",
+        placeholder="How do the methods in these papers differ?",
+        lines=2,
+        interactive=False,
+    )
+    ask_btn = gr.Button("Ask", variant="primary", interactive=False)
+
+    upload_btn.click(
+        upload_papers,
+        inputs=[files],
+        outputs=[vectorstore_state, status, question, ask_btn],
+    )
+
+    files.change(
+        lambda selected: gr.update(interactive=bool(selected)),
+        inputs=files,
+        outputs=upload_btn,
+    )
+
+    answer = gr.Textbox(label="Answer with citations:", lines=10)
+
+    ask_btn.click(ask_question, inputs=[question, vectorstore_state], outputs=answer)
+    question.submit(ask_question, inputs=[question, vectorstore_state], outputs=answer)
+
+if __name__ == "__main__":
+    demo.launch()
