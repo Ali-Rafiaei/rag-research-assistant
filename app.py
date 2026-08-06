@@ -1,12 +1,18 @@
 try:
     import spaces
 except ImportError:
-    pass
+    spaces = None
 import os
 
 import gradio as gr
 
 from rag import answer_with_citations, build_vectorstore, load_papers
+
+if spaces is not None:
+
+    @spaces.GPU
+    def zerogpu_startup_probe():
+        pass
 
 
 def upload_papers(files, progress=gr.Progress()):
