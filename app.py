@@ -1,3 +1,7 @@
+try:
+    import spaces
+except ImportError:
+    pass
 import os
 
 import gradio as gr
