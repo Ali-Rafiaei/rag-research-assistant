@@ -1,5 +1,7 @@
 # Research Paper Assistant
 
+[![Deploy to HuggingFace Space](https://github.com/Ali-Rafiaei/rag-research-assistant/actions/workflows/deploy-to-space.yml/badge.svg)](https://github.com/Ali-Rafiaei/rag-research-assistant/actions/workflows/deploy-to-space.yml)
+
 A RAG assistant for research papers: upload multiple PDFs and ask questions across all of them at once, with every answer citing the exact paper and page it came from.
 
 ![Demo](assets/showcase.gif)
@@ -39,6 +41,7 @@ the exact source and page from which it came.
 3. A question triggers retrieval: MMR pulls diverse chunks across all uploaded papers, plus each paper's opening chunk so general "what is this paper about" questions are grounded too.
 4. The retrieved chunks and the question are sent to Gemini 2.5 Flash.
 5. The answer comes back with inline `[filename, p.X]` citations pointing at the exact source.
+6. Every push to the `main` branch automatically redeploys the live demo via GitHub Actions and no manual deploy step is required.
 
 ## Setup
 
