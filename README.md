@@ -1,13 +1,3 @@
-title: Rag Research Assistant
-emoji: 🚀
-colorFrom: purple
-colorTo: red
-sdk: gradio
-sdk_version: 6.22.0
-python_version: '3.12'
-app_file: app.py
-pinned: false
-
 # Research Paper Assistant
 
 A RAG assistant for research papers: upload multiple PDFs and ask questions across all of them at once, with every answer citing the exact paper and page it came from.
