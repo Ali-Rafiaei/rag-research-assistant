@@ -9,7 +9,10 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 load_dotenv()
 EMBED_MODEL = "all-MiniLM-L6-v2"
-embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
+embeddings = HuggingFaceEmbeddings(
+    model_name=EMBED_MODEL,
+    model_kwargs={"device": "cpu"},
+)
 client = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
 
 
