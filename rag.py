@@ -14,7 +14,20 @@ embeddings = HuggingFaceEmbeddings(
     model_name=EMBED_MODEL,
     model_kwargs={"device": "cpu"},
 )
-client = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
+EMPTY_REPLY_MESSAGE = "The model returned no answer. Please try rephrasing your question."
+
+
+def create_client() -> genai.Client:
+    api_key = os.environ.get("GOOGLE_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "GOOGLE_API_KEY is not set. Add it to the .env file locally, "
+            "or to the Space's secrets on Hugging Face."
+        )
+    return genai.Client(api_key=api_key)
+
+
+client = create_client()
 
 
 def drop_references(pages: list) -> list:
@@ -68,6 +81,15 @@ def delete_vectorstore(vectorstore: Chroma | None) -> None:
         vectorstore.delete_collection()
 
 
+def citation_label(metadata: dict) -> str:
+    source = metadata.get("source_name", "Unknown")
+    page = metadata.get("page")
+    if page is None:
+        return f"[{source}]"
+    # PyPDFLoader counts pages from 0; readers count from 1.
+    return f"[{source}, p.{page + 1}]"
+
+
 def answer_with_citations(
     question: str,
     vectorstore: Chroma,
@@ -82,9 +104,7 @@ def answer_with_citations(
 
     context_parts = []
     for doc in docs:
-        source = doc.metadata.get("source_name", "Unknown")
-        page = doc.metadata.get("page", "?")
-        context_parts.append(f"[{source}, p.{page + 1}]:\n{doc.page_content}")
+        context_parts.append(f"{citation_label(doc.metadata)}:\n{doc.page_content}")
     context = "\n\n".join(context_parts)
 
     prompt = (
@@ -99,7 +119,8 @@ def answer_with_citations(
         contents=prompt,
     )
 
-    return response.text
+    # response.text is None when Gemini returns no text, e.g. a blocked reply.
+    return response.text or EMPTY_REPLY_MESSAGE
 
 
 if __name__ == "__main__":
