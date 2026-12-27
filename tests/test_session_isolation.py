@@ -2,7 +2,7 @@ import chromadb
 from langchain_core.documents import Document
 
 import app
-from rag import build_vectorstore, delete_vectorstore
+from paperqa.index import build_vectorstore, delete_vectorstore
 
 
 def make_chunk(text, source_name):

@@ -6,7 +6,9 @@ from langchain_core.documents import Document
 from pypdf import PdfWriter
 
 import app
-import rag
+from paperqa import generate
+from paperqa.generate import answer_with_citations, get_client
+from paperqa.index import build_vectorstore
 
 
 def make_chunk(text, **metadata):
@@ -37,37 +39,37 @@ def fake_gemini(monkeypatch):
         return SimpleNamespace(text=fake.reply)
 
     models = SimpleNamespace(generate_content=generate_content)
-    monkeypatch.setattr(rag, "client", SimpleNamespace(models=models))
+    monkeypatch.setattr(generate, "get_client", lambda: SimpleNamespace(models=models))
     return fake
 
 
 def test_chunk_without_a_page_is_cited_by_filename_only(fake_gemini):
-    store = rag.build_vectorstore([make_chunk("Some text", source_name="a.pdf")])
+    store = build_vectorstore([make_chunk("Some text", source_name="a.pdf")])
 
-    rag.answer_with_citations("What is this?", store)
+    answer_with_citations("What is this?", store)
 
     assert "[a.pdf]:\nSome text" in fake_gemini.prompt
 
 
 def test_page_numbers_in_citations_start_at_one(fake_gemini):
-    store = rag.build_vectorstore([make_chunk("Some text", source_name="a.pdf", page=0)])
+    store = build_vectorstore([make_chunk("Some text", source_name="a.pdf", page=0)])
 
-    rag.answer_with_citations("What is this?", store)
+    answer_with_citations("What is this?", store)
 
     assert "[a.pdf, p.1]:\nSome text" in fake_gemini.prompt
 
 
 def test_empty_model_reply_gives_a_message(fake_gemini):
     fake_gemini.reply = None
-    store = rag.build_vectorstore([make_chunk("Some text", source_name="a.pdf", page=0)])
+    store = build_vectorstore([make_chunk("Some text", source_name="a.pdf", page=0)])
 
-    answer = rag.answer_with_citations("What is this?", store)
+    answer = answer_with_citations("What is this?", store)
 
     assert "no answer" in answer
 
 
 def test_scanned_pdf_gives_a_clear_error_and_keeps_the_old_papers(scanned_pdf):
-    old_store = rag.build_vectorstore([make_chunk("Old", source_name="old.pdf", page=0)])
+    old_store = build_vectorstore([make_chunk("Old", source_name="old.pdf", page=0)])
 
     with pytest.raises(gr.Error, match="scan.pdf.*scanned"):
         app.upload_papers([scanned_pdf], old_store, progress=no_progress)
@@ -88,7 +90,7 @@ def test_scanned_pdf_among_readable_ones_is_named_in_the_status(monkeypatch, sca
 
 
 def test_missing_api_key_error_names_the_setting(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
 
     with pytest.raises(RuntimeError, match="GOOGLE_API_KEY"):
-        rag.create_client()
+        get_client()
