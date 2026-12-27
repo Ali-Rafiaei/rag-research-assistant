@@ -3,7 +3,7 @@ import os
 from huggingface_hub import HfApi
 
 REPO_ID = "AliRF/rag-research-assistant"
-FILES = ["app.py", "rag.py", "requirements.txt"]
+FILES = ["app.py", "requirements.txt", "src/*.py"]
 
 SPACE_README = """---
 title: Research Paper Assistant
@@ -25,13 +25,15 @@ Full write-up, source, and demo GIF: https://github.com/Ali-Rafiaei/rag-research
 def main():
     api = HfApi(token=os.environ["HF_TOKEN"])
 
-    for path in FILES:
-        api.upload_file(
-            path_or_fileobj=path,
-            path_in_repo=path,
-            repo_id=REPO_ID,
-            repo_type="space",
-        )
+    # One commit for all the code, so the Space never builds a half-updated version.
+    # delete_patterns removes Python files that no longer exist in this repo.
+    api.upload_folder(
+        folder_path=".",
+        allow_patterns=FILES,
+        delete_patterns=["*.py"],
+        repo_id=REPO_ID,
+        repo_type="space",
+    )
 
     api.upload_file(
         path_or_fileobj=SPACE_README.encode(),

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - app.py
-      - rag.py
+      - src/**
       - requirements.txt
       - .github/workflows/deploy-to-space.yml
       - .github/scripts/deploy_to_space.py

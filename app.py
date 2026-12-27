@@ -3,18 +3,19 @@ try:
 except ImportError:
     spaces = None
 import os
+import sys
+from pathlib import Path
 
 import gradio as gr
+from dotenv import load_dotenv
 
-from rag import (
-    answer_with_citations,
-    build_vectorstore,
-    delete_vectorstore,
-    load_papers,
-)
+# The Space runs this file without installing the package, so point Python at src/.
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-# Papers are dropped this long after upload, even if the tab stays open.
-SESSION_TTL_SECONDS = 2 * 60 * 60
+from paperqa.config import SESSION_TTL_SECONDS
+from paperqa.generate import answer_with_citations, get_client
+from paperqa.index import build_vectorstore, delete_vectorstore, get_embeddings
+from paperqa.ingest import load_papers
 
 if spaces is not None:
 
@@ -124,4 +125,8 @@ with gr.Blocks(title="Research Paper Assistant") as demo:
     question.submit(ask_question, inputs=[question, vectorstore_state], outputs=answer)
 
 if __name__ == "__main__":
+    load_dotenv()
+    # Start both now: a missing key fails at startup, and no visitor waits for the model.
+    get_client()
+    get_embeddings()
     demo.launch()
