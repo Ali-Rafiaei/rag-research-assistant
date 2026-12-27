@@ -1,4 +1,5 @@
 import os
+import uuid
 
 from dotenv import load_dotenv
 from google import genai
@@ -54,8 +55,17 @@ def load_papers(pdf_paths: list[str]) -> list:
 
 
 def build_vectorstore(chunks: list) -> Chroma:
-    vectorstore = Chroma.from_documents(chunks, embeddings)
+    # All in-memory Chroma stores in one process share a database, and LangChain's
+    # default collection name is a constant, so each store needs its own name.
+    vectorstore = Chroma.from_documents(
+        chunks, embeddings, collection_name=f"session-{uuid.uuid4()}"
+    )
     return vectorstore
+
+
+def delete_vectorstore(vectorstore: Chroma | None) -> None:
+    if vectorstore is not None:
+        vectorstore.delete_collection()
 
 
 def answer_with_citations(
