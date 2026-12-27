@@ -37,16 +37,31 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     paths = [f.name for f in files]
     chunks = load_papers(paths)
 
+    names = [os.path.basename(p) for p in paths]
+    readable = {chunk.metadata["source_name"] for chunk in chunks}
+    loaded = [name for name in names if name in readable]
+    skipped = [name for name in names if name not in readable]
+    if not loaded:
+        raise gr.Error(
+            f"No readable text found in {', '.join(skipped)}. This looks like a "
+            "scanned PDF (page images without text), which isn't supported yet."
+        )
+
     progress(0.5, desc="Embedding and building vector store...")
     vectorstore = build_vectorstore(chunks)
     # Gradio doesn't run delete_callback when a state value is replaced. Deleting only
     # after the new store is built keeps the old papers usable if the upload fails.
     delete_vectorstore(old_vectorstore)
 
-    names = [os.path.basename(p) for p in paths]
+    status = f"Loaded {len(chunks)} chunks from {', '.join(loaded)}"
+    if skipped:
+        status += (
+            f"\nSkipped {', '.join(skipped)}: no readable text found "
+            "(probably a scanned PDF)."
+        )
     return (
         vectorstore,
-        f"Loaded {len(chunks)} chunks from {', '.join(names)}",
+        status,
         gr.update(interactive=True),
         gr.update(interactive=True),
     )
