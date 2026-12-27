@@ -6,7 +6,15 @@ import os
 
 import gradio as gr
 
-from rag import answer_with_citations, build_vectorstore, load_papers
+from rag import (
+    answer_with_citations,
+    build_vectorstore,
+    delete_vectorstore,
+    load_papers,
+)
+
+# Papers are dropped this long after upload, even if the tab stays open.
+SESSION_TTL_SECONDS = 2 * 60 * 60
 
 if spaces is not None:
 
@@ -15,8 +23,9 @@ if spaces is not None:
         pass
 
 
-def upload_papers(files, progress=gr.Progress()):
+def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     if not files:
+        delete_vectorstore(old_vectorstore)
         return (
             None,
             "Please select at least one PDF first.",
@@ -30,6 +39,9 @@ def upload_papers(files, progress=gr.Progress()):
 
     progress(0.5, desc="Embedding and building vector store...")
     vectorstore = build_vectorstore(chunks)
+    # Gradio doesn't run delete_callback when a state value is replaced. Deleting only
+    # after the new store is built keeps the old papers usable if the upload fails.
+    delete_vectorstore(old_vectorstore)
 
     names = [os.path.basename(p) for p in paths]
     return (
@@ -52,7 +64,11 @@ with gr.Blocks(title="Research Paper Assistant") as demo:
         "Upload one or more research papers (PDFs), then ask questions across all of them."
     )
 
-    vectorstore_state = gr.State(None)
+    vectorstore_state = gr.State(
+        None,
+        time_to_live=SESSION_TTL_SECONDS,
+        delete_callback=delete_vectorstore,
+    )
 
     with gr.Group():
         files = gr.File(
@@ -77,7 +93,7 @@ with gr.Blocks(title="Research Paper Assistant") as demo:
 
     upload_btn.click(
         upload_papers,
-        inputs=[files],
+        inputs=[files, vectorstore_state],
         outputs=[vectorstore_state, status, question, ask_btn],
     )
 
