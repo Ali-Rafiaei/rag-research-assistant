@@ -7,3 +7,12 @@ chroma_research/
 test_pdfs/
 assets/showcase.mp4
 
+
+# Tooling
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local assistant files
+CLAUDE.md
+.claude/

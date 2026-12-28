@@ -68,6 +68,18 @@ python app.py
 Open the local URL Gradio prints (usually `http://127.0.0.1:7860`), upload a few PDFs,
 and start asking questions.
 
+### Development
+
+With [uv](https://docs.astral.sh/uv/), install the exact locked versions and run the tests:
+
+```bash
+uv sync
+uv run pytest
+```
+
+`requirements.txt` is what the Hugging Face Space installs. If you change a dependency in
+`pyproject.toml`, change it there too; a test fails if the two lists differ.
+
 ## Limitations
 
 Being upfront about what this doesn't handle well:
