@@ -2,7 +2,7 @@ import uuid
 from functools import lru_cache
 
 from langchain_chroma import Chroma
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 
 from paperqa.config import EMBED_MODEL
 

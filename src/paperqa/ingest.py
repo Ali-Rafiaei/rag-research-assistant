@@ -1,9 +1,21 @@
 import os
 
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from pypdf import PdfReader
 
 from paperqa.config import CHUNK_OVERLAP, CHUNK_SIZE
+
+
+def load_pages(path: str) -> list[Document]:
+    """Read a PDF into one Document per page. Page numbers start at 0."""
+    return [
+        Document(
+            page_content=page.extract_text().strip(),
+            metadata={"source": path, "page": number},
+        )
+        for number, page in enumerate(PdfReader(path).pages)
+    ]
 
 
 def drop_references(pages: list) -> list:
@@ -31,8 +43,7 @@ def load_papers(pdf_paths: list[str]) -> list:
     for path in pdf_paths:
         if not os.path.exists(path):
             raise FileNotFoundError(f"File not found: {path}")
-        loader = PyPDFLoader(path)
-        pages = loader.load()
+        pages = load_pages(path)
         pages = drop_references(pages)
         chunks = splitter.split_documents(pages)
 
