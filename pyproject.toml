@@ -3,7 +3,7 @@ name = "rag-research-assistant"
 version = "1.0.0"
 description = "Question answering over research papers, with citations"
 readme = "README.md"
-requires-python = "==3.11.*" # the Space runs Python 3.11
+requires-python = "==3.12.*" # the Space runs Python 3.12
 # The Space installs from requirements.txt. Keep both lists the same;
 # tests/test_dependencies.py fails if they differ.
 dependencies = [
