@@ -11,6 +11,7 @@ Ideas worth doing, but not now. Each one says what it would fix and how we'd kno
 ## Tables and figures
 - **Problem:** table text is usually extracted, but its rows and columns get scrambled. Figures are images, so only their captions are searchable.
 - **Idea:** a layout-aware parser for tables, and a vision model that describes each figure. OCR alone only reads the words inside a figure.
+- **First candidate:** Docling (`langchain-docling`), which also handles columns and scans. It is a much heavier install than `pypdf`.
 - **Check:** the results-table questions in the evaluation set.
 
 ## Text that crosses a page break
