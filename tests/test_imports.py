@@ -19,6 +19,7 @@ def test_importing_the_app_needs_no_key_and_loads_no_model():
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
 
     assert result.returncode == 0, result.stderr

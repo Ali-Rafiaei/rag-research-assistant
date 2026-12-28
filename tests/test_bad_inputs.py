@@ -77,7 +77,9 @@ def test_scanned_pdf_gives_a_clear_error_and_keeps_the_old_papers(scanned_pdf):
     assert len(old_store.similarity_search("Old", k=1)) == 1
 
 
-def test_scanned_pdf_among_readable_ones_is_named_in_the_status(monkeypatch, scanned_pdf):
+def test_scanned_pdf_among_readable_ones_is_named_in_the_status(
+    monkeypatch, scanned_pdf
+):
     readable = [make_chunk("Text", source_name="good.pdf", page=0)]
     monkeypatch.setattr(app, "load_papers", lambda paths: readable)
 
