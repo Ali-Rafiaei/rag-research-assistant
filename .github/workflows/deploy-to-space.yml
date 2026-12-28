@@ -1,20 +1,53 @@
-name: Deploy to HuggingFace Space
+name: Test and deploy
 
 on:
+  pull_request:
   push:
     branches: [main]
-    paths:
-      - app.py
-      - src/**
-      - requirements.txt
-      - .github/workflows/deploy-to-space.yml
-      - .github/scripts/deploy_to_space.py
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install the locked dependencies
+        run: uv sync --locked
+
+      - name: Check for code that would crash (blocks)
+        run: uv run ruff check --select E9,F63,F7,F82 --output-format github
+
+      - name: Other lint warnings (does not block)
+        continue-on-error: true
+        run: uv run ruff check --output-format github
+
+      - name: Formatting (does not block)
+        continue-on-error: true
+        run: uv run ruff format --check
+
+      - name: Cache the embedding model
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-all-MiniLM-L6-v2
+
+      - name: Run the tests (blocks)
+        run: uv run pytest
+
+  deploy:
+    needs: test
+    # Never deploy from a pull request.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One deploy at a time, so an older one can't overwrite a newer one.
+    concurrency: deploy-space
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
@@ -22,7 +55,7 @@ jobs:
 
       - run: pip install huggingface_hub
 
+      # Hugging Face skips the commit when no file changed, so this doesn't rebuild the Space.
       - env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python .github/scripts/deploy_to_space.py
-

@@ -11,8 +11,12 @@ def make_chunk(text, source_name):
 
 def test_one_session_cannot_retrieve_another_sessions_chunks():
     # Two visitors upload different papers to the same running app.
-    build_vectorstore([make_chunk("Alice's paper is about pose estimation.", "alice.pdf")])
-    store_b = build_vectorstore([make_chunk("Bob's paper is about protein folding.", "bob.pdf")])
+    build_vectorstore(
+        [make_chunk("Alice's paper is about pose estimation.", "alice.pdf")]
+    )
+    store_b = build_vectorstore(
+        [make_chunk("Bob's paper is about protein folding.", "bob.pdf")]
+    )
 
     # Bob asks about Alice's topic: the question most likely to expose a leak.
     results = store_b.similarity_search("pose estimation", k=10)
@@ -37,7 +41,9 @@ def test_deleting_a_store_removes_only_its_own_collection():
 
 
 def test_uploading_again_deletes_the_previous_collection(monkeypatch):
-    monkeypatch.setattr(app, "load_papers", lambda paths: [make_chunk("New", "new.pdf")])
+    monkeypatch.setattr(
+        app, "load_papers", lambda paths: [make_chunk("New", "new.pdf")]
+    )
     old_store = build_vectorstore([make_chunk("Old", "old.pdf")])
     old_name = old_store._collection.name
 

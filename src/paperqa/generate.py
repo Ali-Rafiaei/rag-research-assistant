@@ -7,7 +7,9 @@ from langchain_chroma import Chroma
 from paperqa.config import GENERATION_MODEL
 from paperqa.retrieve import retrieve
 
-EMPTY_REPLY_MESSAGE = "The model returned no answer. Please try rephrasing your question."
+EMPTY_REPLY_MESSAGE = (
+    "The model returned no answer. Please try rephrasing your question."
+)
 
 
 @lru_cache(maxsize=1)
