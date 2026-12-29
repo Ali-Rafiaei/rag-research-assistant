@@ -107,7 +107,9 @@ re-uploading the same papers re-embeds them each time.
 
 ## Notes on design decisions
 
-- The vector store lives in Gradio's per-session `gr.State`, not a global variable. A global
-variable would leak one visitor's uploaded papers into another's session on a public deployment.
-- No `persist_directory` on the Chroma store, for the same reason: a shared on-disk
-collection could let concurrent users' data collide.
+- Each upload gets its own Chroma collection with a random name. Keeping the store in Gradio's
+per-session `gr.State` isn't enough: in-memory Chroma stores in one process share a database, so
+stores with the same collection name share their data. An earlier version leaked papers between
+visitors this way; see [docs/bugs.md](docs/bugs.md).
+- The Chroma store is kept in memory, not on disk. A visitor's collection is deleted when they
+upload again, or by Gradio after they leave or two hours pass.
