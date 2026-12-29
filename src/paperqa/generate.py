@@ -4,7 +4,7 @@ from functools import lru_cache
 from google import genai
 from langchain_chroma import Chroma
 
-from paperqa.config import GENERATION_MODEL
+from paperqa.config import settings
 from paperqa.retrieve import retrieve
 
 EMPTY_REPLY_MESSAGE = (
@@ -29,7 +29,7 @@ def citation_label(metadata: dict) -> str:
     page = metadata.get("page")
     if page is None:
         return f"[{source}]"
-    # PyPDFLoader counts pages from 0; readers count from 1.
+    # Pages are stored counting from 0; readers count from 1.
     return f"[{source}, p.{page + 1}]"
 
 
@@ -52,7 +52,7 @@ def answer_with_citations(
     )
 
     response = get_client().models.generate_content(
-        model=GENERATION_MODEL,
+        model=settings.generation_model,
         contents=prompt,
     )
 

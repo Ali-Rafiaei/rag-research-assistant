@@ -4,14 +4,14 @@ from functools import lru_cache
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
-from paperqa.config import EMBED_MODEL
+from paperqa.config import settings
 
 
 @lru_cache(maxsize=1)
 def get_embeddings() -> HuggingFaceEmbeddings:
     """Load the embedding model on first use, then reuse it."""
     return HuggingFaceEmbeddings(
-        model_name=EMBED_MODEL,
+        model_name=settings.embed_model,
         model_kwargs={"device": "cpu"},
     )
 

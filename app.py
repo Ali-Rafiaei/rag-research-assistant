@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 # The Space runs this file without installing the package, so point Python at src/.
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from paperqa.config import SESSION_TTL_SECONDS
+from paperqa.config import settings
 from paperqa.generate import answer_with_citations, get_client
 from paperqa.index import build_vectorstore, delete_vectorstore, get_embeddings
 from paperqa.ingest import load_papers
@@ -32,6 +32,11 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
             "Please select at least one PDF first.",
             gr.update(interactive=False),
             gr.update(interactive=False),
+        )
+
+    if len(files) > settings.max_files:
+        raise gr.Error(
+            f"You selected {len(files)} files. The limit is {settings.max_files}."
         )
 
     progress(0, desc="Loading and chunking papers...")
@@ -77,12 +82,13 @@ def ask_question(question, vectorstore):
 with gr.Blocks(title="Research Paper Assistant") as demo:
     gr.Markdown("# Research Paper Assistant")
     gr.Markdown(
-        "Upload one or more research papers (PDFs), then ask questions across all of them."
+        "Upload one or more research papers (PDFs), then ask questions across all of them. "
+        f"Up to {settings.max_files} files, {settings.max_file_mb} MB each."
     )
 
     vectorstore_state = gr.State(
         None,
-        time_to_live=SESSION_TTL_SECONDS,
+        time_to_live=settings.session_ttl_seconds,
         delete_callback=delete_vectorstore,
     )
 
@@ -129,4 +135,4 @@ if __name__ == "__main__":
     # Start both now: a missing key fails at startup, and no visitor waits for the model.
     get_client()
     get_embeddings()
-    demo.launch()
+    demo.launch(max_file_size=f"{settings.max_file_mb}mb")
