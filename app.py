@@ -16,6 +16,7 @@ from paperqa.config import settings
 from paperqa.generate import answer_with_citations, get_client
 from paperqa.index import build_vectorstore, delete_vectorstore, get_embeddings
 from paperqa.ingest import load_papers
+from paperqa.log import log_request, log_time, setup_logging
 
 if spaces is not None:
 
@@ -24,6 +25,7 @@ if spaces is not None:
         pass
 
 
+@log_request("upload", expected=gr.Error)
 def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     if not files:
         delete_vectorstore(old_vectorstore)
@@ -36,12 +38,15 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
 
     if len(files) > settings.max_files:
         raise gr.Error(
-            f"You selected {len(files)} files. The limit is {settings.max_files}."
+            f"You selected {len(files)} files. The limit is {settings.max_files}.",
+            print_exception=False,
         )
 
     progress(0, desc="Loading and chunking papers...")
     paths = [f.name for f in files]
-    chunks = load_papers(paths)
+    with log_time("read") as details:
+        chunks = load_papers(paths)
+        details.update(files=len(paths), chunks=len(chunks))
 
     names = [os.path.basename(p) for p in paths]
     readable = {chunk.metadata["source_name"] for chunk in chunks}
@@ -50,11 +55,13 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     if not loaded:
         raise gr.Error(
             f"No readable text found in {', '.join(skipped)}. This looks like a "
-            "scanned PDF (page images without text), which isn't supported yet."
+            "scanned PDF (page images without text), which isn't supported yet.",
+            print_exception=False,  # Gradio would log the file names
         )
 
     progress(0.5, desc="Embedding and building vector store...")
-    vectorstore = build_vectorstore(chunks)
+    with log_time("index"):
+        vectorstore = build_vectorstore(chunks)
     # Gradio doesn't run delete_callback when a state value is replaced. Deleting only
     # after the new store is built keeps the old papers usable if the upload fails.
     delete_vectorstore(old_vectorstore)
@@ -73,6 +80,7 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     )
 
 
+@log_request("question", expected=gr.Error)
 def ask_question(question, vectorstore):
     if vectorstore is None:
         return "Please upload papers first."
@@ -132,6 +140,7 @@ with gr.Blocks(title="Research Paper Assistant") as demo:
 
 if __name__ == "__main__":
     load_dotenv()
+    setup_logging()
     # Start both now: a missing key fails at startup, and no visitor waits for the model.
     get_client()
     get_embeddings()
