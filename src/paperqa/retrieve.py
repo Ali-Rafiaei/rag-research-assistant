@@ -1,15 +1,19 @@
 from langchain_chroma import Chroma
 
-from paperqa.config import ANCHOR_K, MMR_FETCH_K, MMR_K, MMR_LAMBDA
+from paperqa.config import settings
 
 
 def retrieve(question: str, vectorstore: Chroma) -> list:
     retriever = vectorstore.as_retriever(
         search_type="mmr",
-        search_kwargs={"k": MMR_K, "fetch_k": MMR_FETCH_K, "lambda_mult": MMR_LAMBDA},
+        search_kwargs={
+            "k": settings.mmr_k,
+            "fetch_k": settings.mmr_fetch_k,
+            "lambda_mult": settings.mmr_lambda,
+        },
     )
     mmr_docs = retriever.invoke(question)
     anchor_docs = vectorstore.similarity_search(
-        question, k=ANCHOR_K, filter={"page": 0}
+        question, k=settings.anchor_k, filter={"page": 0}
     )
     return anchor_docs + mmr_docs

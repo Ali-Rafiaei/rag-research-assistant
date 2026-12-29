@@ -4,7 +4,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
-from paperqa.config import CHUNK_OVERLAP, CHUNK_SIZE
+from paperqa.config import settings
 
 
 def load_pages(path: str) -> list[Document]:
@@ -36,7 +36,7 @@ def drop_references(pages: list) -> list:
 
 def load_papers(pdf_paths: list[str]) -> list:
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+        chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap
     )
     all_chunks = []
 

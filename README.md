@@ -24,7 +24,7 @@ the exact source and page from which it came.
 
 ## Features
 
-- Upload any number of PDF research papers at once
+- Upload up to 10 PDF research papers at once (30 MB each)
 - Ask questions across all of them simultaneously
 - Inline citations with filename and page number on every claim
 - Automatic bibliography/references filtering, so citation-list text doesn't pollute retrieval
@@ -64,6 +64,9 @@ Run it:
 ```bash
 python app.py
 ```
+
+The defaults in `src/paperqa/config.py` can be changed with environment variables or in `.env`,
+for example `CHUNK_SIZE=500`.
 
 Open the local URL Gradio prints (usually `http://127.0.0.1:7860`), upload a few PDFs,
 and start asking questions.
