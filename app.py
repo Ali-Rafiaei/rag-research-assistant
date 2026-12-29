@@ -45,7 +45,13 @@ def upload_papers(files, old_vectorstore, progress=gr.Progress()):
     progress(0, desc="Loading and chunking papers...")
     paths = [f.name for f in files]
     with log_time("read") as details:
-        chunks = load_papers(paths)
+        try:
+            chunks = load_papers(paths)
+        except FileNotFoundError as error:
+            raise gr.Error(
+                "Your uploaded files have expired. Please select them again.",
+                print_exception=False,
+            ) from error
         details.update(files=len(paths), chunks=len(chunks))
 
     names = [os.path.basename(p) for p in paths]
@@ -87,7 +93,12 @@ def ask_question(question, vectorstore):
     return answer_with_citations(question, vectorstore)
 
 
-with gr.Blocks(title="Research Paper Assistant") as demo:
+with gr.Blocks(
+    title="Research Paper Assistant",
+    # Gradio keeps uploaded PDFs on disk. Every 10 minutes, delete those that are
+    # older than the session limit.
+    delete_cache=(600, settings.session_ttl_seconds),
+) as demo:
     gr.Markdown("# Research Paper Assistant")
     gr.Markdown(
         "Upload one or more research papers (PDFs), then ask questions across all of them. "
