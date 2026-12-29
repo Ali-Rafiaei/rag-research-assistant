@@ -5,6 +5,7 @@ from google import genai
 from langchain_chroma import Chroma
 
 from paperqa.config import settings
+from paperqa.log import log_time
 from paperqa.retrieve import retrieve
 
 EMPTY_REPLY_MESSAGE = (
@@ -37,7 +38,9 @@ def answer_with_citations(
     question: str,
     vectorstore: Chroma,
 ) -> str:
-    docs = retrieve(question, vectorstore)
+    with log_time("retrieve") as details:
+        docs = retrieve(question, vectorstore)
+        details["chunks"] = len(docs)
 
     context_parts = []
     for doc in docs:
@@ -51,10 +54,12 @@ def answer_with_citations(
         f"Question: {question}\n\nAnswer:"
     )
 
-    response = get_client().models.generate_content(
-        model=settings.generation_model,
-        contents=prompt,
-    )
+    with log_time("generate") as details:
+        details["model"] = settings.generation_model
+        response = get_client().models.generate_content(
+            model=settings.generation_model,
+            contents=prompt,
+        )
 
     # response.text is None when Gemini returns no text, e.g. a blocked reply.
     return response.text or EMPTY_REPLY_MESSAGE
