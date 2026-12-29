@@ -112,4 +112,5 @@ per-session `gr.State` isn't enough: in-memory Chroma stores in one process shar
 stores with the same collection name share their data. An earlier version leaked papers between
 visitors this way; see [docs/bugs.md](docs/bugs.md).
 - The Chroma store is kept in memory, not on disk. A visitor's collection is deleted when they
-upload again, or by Gradio after they leave or two hours pass.
+upload again, or by Gradio after they leave or two hours pass. The uploaded PDFs are deleted about
+two hours after upload.
